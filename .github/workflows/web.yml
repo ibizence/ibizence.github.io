@@ -20,6 +20,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: mkdir _site && unzip -q web.zip -d _site && test -f _site/index.html
+      - uses: actions/cache@v4
+        with:
+          path: fotos
+          key: fotos-${{ hashFiles('_site/fotos.txt') }}
+      - name: Fotos (Unsplash, uso libre)
+        run: |
+          mkdir -p fotos
+          while read -r nombre url; do
+            [ -s "fotos/$nombre" ] || curl -fsSL --retry 4 --retry-all-errors -o "fotos/$nombre" "$url"
+            test "$(stat -c %s "fotos/$nombre")" -gt 4000
+          done < _site/fotos.txt
+          cp -r fotos _site/fotos && rm _site/fotos.txt
+          ls fotos | wc -l && du -sh fotos
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
