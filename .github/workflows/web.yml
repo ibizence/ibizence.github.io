@@ -2,7 +2,7 @@ name: Publicar ibizence
 on:
   push:
     branches: [main]
-    paths: [web.zip]
+    paths: [web.zip, nif.txt]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: mkdir _site && unzip -q web.zip -d _site && test -f _site/index.html
+      - name: NIF del titular en el aviso legal (archivo nif.txt)
+        run: |
+          N=$(tr -cd '0-9A-Za-z' < nif.txt 2>/dev/null || true)
+          if [ -n "$N" ]; then grep -rl '__NIF__' _site | xargs sed -i "s/__NIF__/$N/g"
+          else grep -rl '__NIF__' _site | xargs sed -i 's/<!--nif-->.*<!--\/nif-->//'; fi
       - uses: actions/cache@v4
         with:
           path: fotos
