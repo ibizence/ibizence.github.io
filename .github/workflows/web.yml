@@ -2,7 +2,7 @@ name: Publicar ibizence
 on:
   push:
     branches: [main]
-    paths: [web.zip, nif.txt]
+    paths: [web/web.sha256, web.zip, nif.txt]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir _site && unzip -q web.zip -d _site && test -f _site/index.html
+      # La web viaja en partes dentro de web/. Si se borra esa carpeta, se publica web.zip (la v44, versión anterior).
+      - name: Preparar la web
+        run: |
+          if [ -f web/web.sha256 ]; then
+            cat web/web.zip.? > /tmp/web.zip
+            echo "$(tr -d '[:space:]' < web/web.sha256)  /tmp/web.zip" | sha256sum -c -
+          else cp web.zip /tmp/web.zip; fi
+          mkdir _site && unzip -q /tmp/web.zip -d _site && test -f _site/index.html
       - name: NIF del titular en el aviso legal (archivo nif.txt)
         run: |
           N=$(tr -cd '0-9A-Za-z' < nif.txt 2>/dev/null || true)
